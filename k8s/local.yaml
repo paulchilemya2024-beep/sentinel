@@ -1,0 +1,86 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sentinel-api
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: sentinel-api
+  template:
+    metadata:
+      labels:
+        app: sentinel-api
+    spec:
+      volumes:
+        - name: runs
+          emptyDir: {}
+      initContainers:
+        - name: train-demo
+          image: sentinel:local
+          imagePullPolicy: Never
+          args: ["python", "-m", "sentinel.batch", "all"]
+          volumeMounts:
+            - name: runs
+              mountPath: /app/runs
+      containers:
+        - name: api
+          image: sentinel:local
+          imagePullPolicy: Never
+          args: ["python", "-m", "uvicorn", "sentinel.api:create_app", "--factory", "--host", "0.0.0.0"]
+          envFrom:
+            - secretRef:
+                name: sentinel-local
+          ports:
+            - containerPort: 8000
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+          volumeMounts:
+            - name: runs
+              mountPath: /app/runs
+              readOnly: true
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api
+spec:
+  selector:
+    app: sentinel-api
+  ports:
+    - port: 8000
+      targetPort: 8000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sentinel-dashboard
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: sentinel-dashboard
+  template:
+    metadata:
+      labels:
+        app: sentinel-dashboard
+    spec:
+      containers:
+        - name: dashboard
+          image: sentinel-dashboard:local
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 80
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: sentinel-dashboard
+spec:
+  selector:
+    app: sentinel-dashboard
+  ports:
+    - port: 80
+

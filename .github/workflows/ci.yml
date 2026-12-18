@@ -1,0 +1,33 @@
+name: Sentinel checks
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      SENTINEL_API_TOKEN: ci-only-sentinel-token-0123456789012345
+      NEO4J_PASSWORD: ci-only-neo4j-password
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose config --quiet
+      - run: docker compose build pipeline dashboard
+      - run: docker run --rm sentinel:local python -m pytest -q
+      - run: docker compose run --rm pipeline python -m sentinel.batch all
+      - run: docker compose up -d --wait neo4j
+      - run: docker compose run --rm pipeline python -m sentinel.batch graph
+      - run: docker compose up -d api dashboard
+      - run: |
+          curl -fsS --retry 20 --retry-all-errors --retry-delay 2 http://127.0.0.1:8000/health
+          docker compose exec -T api python scripts/smoke.py
+          curl -fsS http://127.0.0.1:8080/
+          curl -fsS -H "Authorization: Bearer $SENTINEL_API_TOKEN" http://127.0.0.1:8080/v1/report > /dev/null
+      - run: docker compose build airflow
+      - run: |
+          docker compose run --rm --no-deps airflow /bin/sh -ec '
+            /opt/airflow-venv/bin/airflow db migrate
+            /opt/airflow-venv/bin/airflow dags list --output json > /tmp/dags.json
+            grep sentinel_security_analytics /tmp/dags.json
+          '
+      - if: failure()
+        run: docker compose logs
+

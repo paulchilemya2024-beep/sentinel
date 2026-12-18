@@ -1,0 +1,26 @@
+:root {color-scheme:dark;font:16px system-ui,sans-serif;background:#101619;color:#e5eeeb}
+* {box-sizing:border-box}
+body {margin:0}
+main {max-width:1220px;margin:auto;padding:clamp(1rem,4vw,3rem)}
+header {display:flex;justify-content:space-between;gap:1rem;align-items:end;flex-wrap:wrap;padding-bottom:1.75rem;border-bottom:1px solid #334442}
+h1 {font-size:clamp(2.75rem,7vw,5rem);letter-spacing:-.07em;margin:0;color:#91e4c4}
+p,small,dt,label {color:#adbfba}
+form label {display:block;margin-bottom:.4rem}
+form div,nav {display:flex;gap:.6rem;align-items:center}
+input,button {font:inherit;padding:.55rem .75rem;border:1px solid #507166;border-radius:.4rem}
+input {width:12rem;background:#1c2729;color:inherit}
+button {background:#91e4c4;color:#10241c;font-weight:700;cursor:pointer}
+button:disabled {opacity:.55;cursor:default}
+.summary {display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:1rem}
+.summary strong {display:block;font-size:1.25rem;margin-top:.35rem;overflow-wrap:anywhere}
+section {background:#192123;border:1px solid #334442;border-radius:.65rem;padding:1.3rem;margin-top:1rem}
+section h2 {margin-top:0}
+.table {overflow-x:auto}
+table {width:100%;border-collapse:collapse;text-align:left}
+td,th {padding:.75rem;border-bottom:1px solid #334442}
+thead th {color:#a9ddcc;white-space:nowrap}
+dl {display:flex;gap:1.5rem;flex-wrap:wrap}
+dd {margin:.3rem 0 0;font-variant-numeric:tabular-nums}
+nav {margin-top:1rem}
+[role=alert] {color:#ffb5a5}
+
