@@ -91,30 +91,3 @@ Stop the Compose dashboard before forwarding the same local port. Clusters with 
 | `dashboard/`, `airflow/`, `k8s/` | React/TypeScript, scheduled DAG, local deployment |
 | `tests/`, `scripts/`, `.github/workflows/` | Automated tests, smoke checks and CI |
 
-## Interview notes
-
-- **Why both models?** Isolation Forest trains without labels and ranks unusual events. XGBoost trains on labeled examples. Both use the earliest 60% for training, the next 20% to set independent alert thresholds, and the same newest 20% for evaluation. The validation alert fraction is nominal and tied scores can yield fewer alerts. The report uses average precision as its PR-AUC summary.
-- **Where do Spark and Delta help?** Spark validates and transforms the logs, and Delta persists typed features with a transaction log. Training collects the bounded matrix to one process. To scale, move Delta to shared object storage, keep large feature calculations on executors, and sample or distribute model training.
-- **What does the graph add?** The same IP can connect failed authentications for several distinct users and devices. The rule is a triage signal. A shared gateway or NAT can also produce these relationships.
-- **What can you monitor?** Authenticated `/metrics` exposes HTTP request counts and latency histograms. Each report records stage timings, events per second, confusion counts, and feature Population Stability Index between training and holdout. Airflow records task outcomes. PSI measures changes in the features and requires labels later to measure actual degradation in quality. See BENCHMARK.md for run status.
-- **What remains for a shared deployment?** Use TLS, individual identities and managed secrets, durable artifact and alert storage, an external metrics collector, and measured load limits. Only load trusted Joblib artifacts. The included API token and service credentials are intended for a loopback-bound demo.
-
-## Put it on GitHub
-
-Create an empty repository, then run these commands from the extracted project root. The included ignore rules exclude local secrets and generated runs.
-
-```powershell
-git init -b main
-git add .
-git diff --cached --stat
-git commit -m "Build Sentinel security analytics MVP"
-git remote add origin https://github.com/YOUR-USERNAME/sentinel.git
-git push -u origin main
-```
-
-Check the **Actions** tab for the integration workflow. It builds the images, runs the Python suite and batch, loads Neo4j, smoke-tests the API and dashboard proxy, and checks that Airflow can discover the DAG.
-
-## Next steps
-
-After the first green run, add historical per-user and per-IP activity features using only prior events. Compare performance across multiple rolling holdouts, then move the pipeline to shared storage and separately benchmark throughput, processing lag and API latency.
-
