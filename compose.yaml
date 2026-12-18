@@ -1,0 +1,61 @@
+services:
+  pipeline:
+    image: sentinel:local
+    build: .
+    profiles: [tools]
+    volumes:
+      - ./runs:/app/runs
+    environment: &graph-env
+      NEO4J_URI: bolt://neo4j:7687
+      NEO4J_USER: neo4j
+      NEO4J_PASSWORD: ${NEO4J_PASSWORD:?Set NEO4J_PASSWORD in .env}
+  api:
+    image: sentinel:local
+    build: .
+    command: [python, -m, uvicorn, "sentinel.api:create_app", --factory, --host, 0.0.0.0, --port, "8000"]
+    environment:
+      <<: *graph-env
+      SENTINEL_API_TOKEN: ${SENTINEL_API_TOKEN:?Set SENTINEL_API_TOKEN in .env}
+    volumes:
+      - ./runs:/app/runs:ro
+    ports:
+      - "127.0.0.1:8000:8000"
+  dashboard:
+    build: dashboard
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      - api
+  neo4j:
+    image: neo4j:5.26-community
+    environment:
+      NEO4J_AUTH: neo4j/${NEO4J_PASSWORD:?Set NEO4J_PASSWORD in .env}
+      NEO4J_server_memory_heap_initial__size: 256m
+      NEO4J_server_memory_heap_max__size: 512m
+      NEO4J_server_memory_pagecache_size: 128m
+    volumes:
+      - graph:/data
+    healthcheck:
+      test: ["CMD", "cypher-shell", "-u", "neo4j", "-p", "${NEO4J_PASSWORD:?Set NEO4J_PASSWORD in .env}", "RETURN 1"]
+      interval: 10s
+      timeout: 8s
+      retries: 15
+  airflow:
+    build:
+      context: .
+      dockerfile: Dockerfile.airflow
+    profiles: [orchestration]
+    environment:
+      <<: *graph-env
+    volumes:
+      - ./runs:/app/runs
+      - airflow:/opt/airflow
+    ports:
+      - "127.0.0.1:8081:8080"
+    depends_on:
+      neo4j:
+        condition: service_healthy
+volumes:
+  graph:
+  airflow:
+
